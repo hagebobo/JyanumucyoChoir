@@ -349,6 +349,42 @@
             header { flex-wrap: wrap; gap: 0.5rem; }
             .stats-bar { grid-template-columns: repeat(2, 1fr); }
         }
+        
+        /* Tabs */
+        .tabs {
+            background: white;
+            max-width: 1400px;
+            margin: 2rem auto 0;
+            padding: 0 1.5rem;
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab-btn {
+            padding: 1rem 2rem;
+            border: none;
+            background: none;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover {
+            color: var(--primary);
+            background: #f8f6f3;
+        }
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--gold);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -369,8 +405,8 @@
 <div id="adminScreen">
     <header>
         <div>
-            <h1>JYANUMUCYO — Applications</h1>
-            <span>Singer Application Management</span>
+            <h1>JYANUMUCYO — Admin Panel</h1>
+            <span>Singer Applications & Contact Messages</span>
         </div>
         <div style="display:flex; gap:0.75rem; align-items:center;">
             <button class="toggle-btn enabled" id="toggleBtn" onclick="toggleApplications()">
@@ -381,7 +417,14 @@
         </div>
     </header>
 
-    <div class="dashboard">
+    <!-- Tab Navigation -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('applications')">📝 Applications</button>
+        <button class="tab-btn" onclick="switchTab('messages')">💬 Contact Messages</button>
+    </div>
+
+    <!-- Applications Tab -->
+    <div class="dashboard tab-content active" id="applicationsTab">
         <!-- Stats -->
         <div class="stats-bar">
             <div class="stat-card">
@@ -454,6 +497,70 @@
     </div>
 </div>
 
+<!-- Messages Tab -->
+<div class="dashboard tab-content" id="messagesTab">
+    <!-- Stats -->
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="num" id="statMsgTotal">—</div>
+            <div class="lbl">Total</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="statUnread">—</div>
+            <div class="lbl">Unread</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="statRead">—</div>
+            <div class="lbl">Read</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="statReplied">—</div>
+            <div class="lbl">Replied</div>
+        </div>
+        <div class="stat-card">
+            <div class="num" id="statArchived">—</div>
+            <div class="lbl">Archived</div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <input type="text" id="searchMsgInput" placeholder="🔍  Search by name, email, subject..." oninput="filterMessages()" />
+        <select id="filterMsgStatus" onchange="filterMessages()">
+            <option value="">All Statuses</option>
+            <option value="unread">Unread</option>
+            <option value="read">Read</option>
+            <option value="replied">Replied</option>
+            <option value="archived">Archived</option>
+        </select>
+        <button class="refresh-btn" onclick="loadMessages()">↻ Refresh</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+        <div class="loading" id="loadingMsgMsg">Loading messages...</div>
+        <table id="messagesTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Subject</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>Received On</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody id="msgTableBody"></tbody>
+        </table>
+        <div class="no-data" id="noMsgDataMsg" style="display:none;">
+            <p>📭 No messages found.</p>
+        </div>
+    </div>
+</div>
+
 <!-- ── DETAIL MODAL ── -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
     <div class="modal">
@@ -479,6 +586,7 @@
 
     const ADMIN_PASSWORD = 'Jyanu2025!';
     let allApplications = [];
+    let allMessages = [];
     let applicationsOpen = true; // current state
 
     // ── AUTH ──────────────────────────────────────────────
@@ -704,6 +812,150 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
     }
+
+    // ── TAB SWITCHING ──────────────────────────────────────
+    window.switchTab = function(tabName) {
+        // Update tab buttons
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        tabBtns.forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+
+        // Update tab content
+        document.getElementById('applicationsTab').classList.remove('active');
+        document.getElementById('messagesTab').classList.remove('active');
+
+        if (tabName === 'applications') {
+            document.getElementById('applicationsTab').classList.add('active');
+        } else if (tabName === 'messages') {
+            document.getElementById('messagesTab').classList.add('active');
+            if (allMessages.length === 0) {
+                loadMessages(); // Load messages on first view
+            }
+        }
+    };
+
+    // ── MESSAGES TABLE ─────────────────────────────────────
+    window.loadMessages = async function() {
+        document.getElementById('loadingMsgMsg').style.display = 'block';
+        document.getElementById('messagesTable').style.display = 'none';
+        document.getElementById('noMsgDataMsg').style.display = 'none';
+
+        const { data, error } = await supabase
+            .from('contact_messages')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        document.getElementById('loadingMsgMsg').style.display = 'none';
+
+        if (error) {
+            document.getElementById('loadingMsgMsg').textContent = '❌ Failed to load: ' + error.message;
+            document.getElementById('loadingMsgMsg').style.display = 'block';
+            return;
+        }
+
+        allMessages = data || [];
+        updateMsgStats(allMessages);
+        renderMessagesTable(allMessages);
+    };
+
+    function updateMsgStats(data) {
+        document.getElementById('statMsgTotal').textContent    = data.length;
+        document.getElementById('statUnread').textContent  = data.filter(r => r.status === 'unread').length;
+        document.getElementById('statRead').textContent = data.filter(r => r.status === 'read').length;
+        document.getElementById('statReplied').textContent = data.filter(r => r.status === 'replied').length;
+        document.getElementById('statArchived').textContent = data.filter(r => r.status === 'archived').length;
+    }
+
+    function renderMessagesTable(data) {
+        const tbody = document.getElementById('msgTableBody');
+        tbody.innerHTML = '';
+
+        if (data.length === 0) {
+            document.getElementById('noMsgDataMsg').style.display = 'block';
+            document.getElementById('messagesTable').style.display = 'none';
+            return;
+        }
+
+        document.getElementById('messagesTable').style.display = 'table';
+        document.getElementById('noMsgDataMsg').style.display = 'none';
+
+        data.forEach((msg, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td class="name">${escHtml(msg.full_name)}</td>
+                <td><a href="mailto:${escHtml(msg.email)}" style="color:var(--accent)">${escHtml(msg.email)}</a></td>
+                <td>${msg.phone ? '<a href="tel:' + escHtml(msg.phone) + '" style="color:var(--accent)">' + escHtml(msg.phone) + '</a>' : '—'}</td>
+                <td class="truncate" title="${escHtml(msg.subject)}">${escHtml(msg.subject)}</td>
+                <td class="truncate" title="${escHtml(msg.message ?? '')}">${escHtml(msg.message ?? '—')}</td>
+                <td>
+                    <select class="status-select" data-id="${msg.id}" onchange="updateMsgStatus(this)">
+                        <option value="unread"  ${msg.status==='unread'  ? 'selected':''}>Unread</option>
+                        <option value="read" ${msg.status==='read' ? 'selected':''}>Read</option>
+                        <option value="replied" ${msg.status==='replied' ? 'selected':''}>Replied</option>
+                        <option value="archived" ${msg.status==='archived' ? 'selected':''}>Archived</option>
+                    </select>
+                </td>
+                <td>${formatDate(msg.created_at)}</td>
+                <td><button onclick='openMsgModal(${JSON.stringify(msg)})' style="background:var(--primary);color:white;border:none;padding:0.4rem 0.8rem;border-radius:4px;cursor:pointer;font-size:0.8rem;">View</button></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    window.filterMessages = function() {
+        const search = document.getElementById('searchMsgInput').value.toLowerCase();
+        const status = document.getElementById('filterMsgStatus').value;
+        const filtered = allMessages.filter(msg => {
+            const matchSearch = !search ||
+                (msg.full_name && msg.full_name.toLowerCase().includes(search)) ||
+                (msg.email     && msg.email.toLowerCase().includes(search)) ||
+                (msg.subject   && msg.subject.toLowerCase().includes(search));
+            const matchStatus = !status || msg.status === status;
+            return matchSearch && matchStatus;
+        });
+        renderMessagesTable(filtered);
+    };
+
+    window.updateMsgStatus = async function(selectEl) {
+        const id        = selectEl.getAttribute('data-id');
+        const newStatus = selectEl.value;
+        const { error } = await supabase
+            .from('contact_messages')
+            .update({ status: newStatus })
+            .eq('id', id);
+        if (error) { alert('Failed to update status: ' + error.message); return; }
+        const rec = allMessages.find(m => String(m.id) === String(id));
+        if (rec) rec.status = newStatus;
+        updateMsgStats(allMessages);
+    };
+
+    window.openMsgModal = function(msg) {
+        document.getElementById('modalName').textContent       = msg.full_name;
+        document.getElementById('modalEmail').textContent      = msg.email;
+        document.getElementById('modalPhone').textContent      = msg.phone || '—';
+        document.getElementById('modalAge').textContent        = msg.subject || '—';
+        document.getElementById('modalVoice').textContent      = msg.message || '—';
+        document.getElementById('modalExperience').innerHTML   = msg.phone ? '<a href="tel:' + escHtml(msg.phone) + '">' + escHtml(msg.phone) + '</a>' : '—';
+        document.getElementById('modalMotivation').innerHTML   = '<strong>Subject:</strong> ' + escHtml(msg.subject || '—');
+        document.getElementById('modalStatus').textContent     = msg.status;
+        document.getElementById('modalDate').textContent       = formatDateTime(msg.created_at);
+        
+        // Reuse modal fields but adapt them
+        document.querySelector('.modal h2').textContent = 'Contact Message';
+        const fields = document.querySelectorAll('.modal-field strong');
+        fields[0].textContent = 'FROM';
+        fields[1].textContent = 'EMAIL';
+        fields[2].textContent = 'PHONE';
+        fields[3].textContent = 'SUBJECT';
+        fields[4].textContent = 'MESSAGE';
+        fields[5].textContent = 'REPLY TO';
+        fields[6].textContent = 'ADDITIONAL INFO';
+        fields[7].textContent = 'STATUS';
+        fields[8].textContent = 'RECEIVED ON';
+        
+        document.getElementById('modalOverlay').classList.add('active');
+    };
 </script>
 </body>
 </html>

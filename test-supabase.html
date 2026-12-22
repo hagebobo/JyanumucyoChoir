@@ -104,7 +104,20 @@
                     resultsDiv.innerHTML += '<div class="status success">✅ Applications table exists! Found ' + (appData?.length || 0) + ' records.</div>';
                 }
 
-                // Test 3: Check site_settings table
+                // Test 3: Check contact_messages table
+                resultsDiv.innerHTML += '<div class="status info">💬 Checking contact_messages table...</div>';
+                const { data: msgData, error: msgError } = await supabase
+                    .from('contact_messages')
+                    .select('*')
+                    .limit(1);
+
+                if (msgError) {
+                    resultsDiv.innerHTML += '<div class="status error">❌ Contact_messages table error: ' + msgError.message + '</div>';
+                } else {
+                    resultsDiv.innerHTML += '<div class="status success">✅ Contact_messages table exists! Found ' + (msgData?.length || 0) + ' records.</div>';
+                }
+
+                // Test 4: Check site_settings table
                 resultsDiv.innerHTML += '<div class="status info">⚙️ Checking site_settings table...</div>';
                 const { data: settingsData, error: settingsError } = await supabase
                     .from('site_settings')
@@ -117,7 +130,7 @@
                     resultsDiv.innerHTML += '<div class="status success">✅ Site_settings table exists!</div>';
                 }
 
-                // Test 4: Network info
+                // Test 5: Network info
                 resultsDiv.innerHTML += '<div class="status info">🌐 Network Status: ' + (navigator.onLine ? 'Online' : 'Offline') + '</div>';
                 
             } catch (error) {
@@ -149,6 +162,18 @@ CREATE TABLE IF NOT EXISTS public.applications (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Create contact_messages table
+CREATE TABLE IF NOT EXISTS public.contact_messages (
+    id BIGSERIAL PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT DEFAULT 'unread',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Create site_settings table
 CREATE TABLE IF NOT EXISTS public.site_settings (
     key TEXT PRIMARY KEY,
@@ -163,6 +188,7 @@ ON CONFLICT (key) DO NOTHING;
 
 -- Enable Row Level Security (optional)
 ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contact_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
 
 -- Create policies to allow public read/write (adjust as needed)
@@ -176,6 +202,18 @@ CREATE POLICY "Allow public insert applications"
 
 CREATE POLICY "Allow public update applications"
     ON public.applications FOR UPDATE
+    USING (true);
+
+CREATE POLICY "Allow public read contact_messages"
+    ON public.contact_messages FOR SELECT
+    USING (true);
+
+CREATE POLICY "Allow public insert contact_messages"
+    ON public.contact_messages FOR INSERT
+    WITH CHECK (true);
+
+CREATE POLICY "Allow public update contact_messages"
+    ON public.contact_messages FOR UPDATE
     USING (true);
 
 CREATE POLICY "Allow public read settings"
