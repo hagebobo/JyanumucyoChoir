@@ -146,6 +146,31 @@
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsYWtuYW1keWN3d3Vmd2hiYnB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2ODc0NzAsImV4cCI6MjA5OTI2MzQ3MH0.CUPy9gr7nOMtKtcdLWdma_hAfH0wrkDXwmwcXwr-jH8';
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        // Auto-fill form from URL parameters
+        window.addEventListener('DOMContentLoaded', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const name = urlParams.get('name');
+            const email = urlParams.get('email');
+            const phone = urlParams.get('phone');
+            const subject = urlParams.get('subject');
+            const message = urlParams.get('message');
+            const autoSubmit = urlParams.get('submit'); // if submit=true, auto-submit
+
+            if (name) document.getElementById('name').value = decodeURIComponent(name);
+            if (email) document.getElementById('email').value = decodeURIComponent(email);
+            if (phone) document.getElementById('phone').value = decodeURIComponent(phone);
+            if (subject) document.getElementById('subject').value = decodeURIComponent(subject);
+            if (message) document.getElementById('message').value = decodeURIComponent(message);
+
+            // Auto-submit if requested
+            if (autoSubmit === 'true' && name && email && subject && message) {
+                // Wait a moment for the page to fully load
+                setTimeout(() => {
+                    document.getElementById('contactForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }, 500);
+            }
+        });
+
         document.getElementById('contactForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
@@ -176,6 +201,7 @@
                     .insert([contactData]);
                 
                 if (error) {
+                    console.error('Supabase error:', error);
                     errorMsg.textContent = '❌ ' + error.message;
                     errorMsg.style.display = 'block';
                     errorMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -183,8 +209,14 @@
                     successMsg.style.display = 'block';
                     successMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     this.reset();
+                    
+                    // Clear URL parameters after successful submission
+                    if (window.location.search) {
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }
                 }
             } catch (err) {
+                console.error('Connection error:', err);
                 errorMsg.textContent = '❌ Connection error. Please try again or email us at jyanumucyochoir@gmail.com';
                 errorMsg.style.display = 'block';
                 errorMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
