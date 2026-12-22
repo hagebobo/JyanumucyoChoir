@@ -778,6 +778,29 @@
         document.getElementById('modalMotivation').textContent = app.motivation ?? '—';
         document.getElementById('modalStatus').textContent     = app.status;
         document.getElementById('modalDate').textContent = formatDateTime(app.created_at);
+        
+        // Restore application modal labels
+        document.querySelector('.modal h2').textContent = app.full_name;
+        const fields = document.querySelectorAll('.modal-field strong');
+        fields[0].textContent = 'Email';
+        fields[1].textContent = 'Phone';
+        fields[2].textContent = 'Age';
+        fields[3].textContent = 'Voice Part';
+        fields[4].textContent = 'Musical Experience';
+        fields[5].textContent = 'Motivation';
+        fields[6].textContent = 'Status';
+        fields[7].textContent = 'Applied On';
+        
+        // Show all fields
+        fields[0].parentElement.style.display = 'block';
+        fields[1].parentElement.style.display = 'block';
+        fields[2].parentElement.style.display = 'block';
+        fields[3].parentElement.style.display = 'block';
+        fields[4].parentElement.style.display = 'block';
+        fields[5].parentElement.style.display = 'block';
+        fields[6].parentElement.style.display = 'block';
+        fields[7].parentElement.style.display = 'block';
+        
         document.getElementById('modalOverlay').classList.add('active');
     };
 
@@ -936,23 +959,26 @@
         document.getElementById('modalPhone').textContent      = msg.phone || '—';
         document.getElementById('modalAge').textContent        = msg.subject || '—';
         document.getElementById('modalVoice').textContent      = msg.message || '—';
-        document.getElementById('modalExperience').innerHTML   = msg.phone ? '<a href="tel:' + escHtml(msg.phone) + '">' + escHtml(msg.phone) + '</a>' : '—';
-        document.getElementById('modalMotivation').innerHTML   = '<strong>Subject:</strong> ' + escHtml(msg.subject || '—');
+        document.getElementById('modalExperience').textContent = '—';
+        document.getElementById('modalMotivation').textContent = '—';
         document.getElementById('modalStatus').textContent     = msg.status;
         document.getElementById('modalDate').textContent       = formatDateTime(msg.created_at);
         
-        // Reuse modal fields but adapt them
-        document.querySelector('.modal h2').textContent = 'Contact Message';
+        // Update modal title and labels for messages
+        document.querySelector('.modal h2').textContent = 'Contact Message from ' + msg.full_name;
         const fields = document.querySelectorAll('.modal-field strong');
-        fields[0].textContent = 'FROM';
-        fields[1].textContent = 'EMAIL';
-        fields[2].textContent = 'PHONE';
-        fields[3].textContent = 'SUBJECT';
-        fields[4].textContent = 'MESSAGE';
-        fields[5].textContent = 'REPLY TO';
-        fields[6].textContent = 'ADDITIONAL INFO';
-        fields[7].textContent = 'STATUS';
-        fields[8].textContent = 'RECEIVED ON';
+        fields[0].textContent = 'Email';
+        fields[1].textContent = 'Phone';
+        fields[2].textContent = 'Subject';
+        fields[3].textContent = 'Message';
+        fields[4].textContent = '—';
+        fields[5].textContent = '—';
+        fields[6].textContent = 'Status';
+        fields[7].textContent = 'Received On';
+        
+        // Hide unused fields
+        fields[4].parentElement.style.display = 'none'; // Hide field 5
+        fields[5].parentElement.style.display = 'none'; // Hide field 6
         
         document.getElementById('modalOverlay').classList.add('active');
     };
