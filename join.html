@@ -172,11 +172,18 @@
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         async function checkApplicationStatus() {
-            const { data, error } = await supabase.from('site_settings').select('value').eq('key', 'applications_open').single();
-            const isOpen = error || !data ? true : data.value === 'true';
-            if (!isOpen) {
-                document.getElementById('formContainer').style.display = 'none';
-                document.getElementById('formClosedMsg').style.display = 'block';
+            try {
+                const { data, error } = await supabase.from('site_settings').select('value').eq('key', 'applications_open').single();
+                // If error or no data, assume applications are open
+                const isOpen = error || !data ? true : data.value === 'true';
+                if (!isOpen) {
+                    document.getElementById('formContainer').style.display = 'none';
+                    document.getElementById('formClosedMsg').style.display = 'block';
+                }
+            } catch (err) {
+                // If network error or any exception, show form anyway (fail open)
+                console.warn('Could not check application status:', err);
+                // Form will remain visible
             }
         }
         checkApplicationStatus();
@@ -203,16 +210,25 @@
                 motivation: document.getElementById('motivation').value.trim(),
                 status: 'pending'
             };
-            const { error } = await supabase.from('applications').insert([applicationData]);
-            if (error) {
-                errorMsg.textContent = '❌ ' + error.message;
+            
+            try {
+                const { error } = await supabase.from('applications').insert([applicationData]);
+                if (error) {
+                    errorMsg.textContent = '❌ ' + error.message;
+                    errorMsg.style.display = 'block';
+                    errorMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    successMsg.style.display = 'block';
+                    successMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    this.reset();
+                }
+            } catch (err) {
+                // Network error or other exception
+                errorMsg.textContent = '❌ Connection error. Please check your internet connection and try again. If the problem persists, contact us at jyanumucyochoir@gmail.com';
                 errorMsg.style.display = 'block';
                 errorMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else {
-                successMsg.style.display = 'block';
-                successMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                this.reset();
             }
+            
             submitBtn.disabled = false;
             submitBtn.textContent = lang === 'rw' ? 'Ohereza Ifishi' : 'Submit Application';
         });

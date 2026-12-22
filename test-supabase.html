@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase Connection Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-box {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        h1 {color: #1a4d2e;}
+        .status {padding: 15px; margin: 10px 0; border-radius: 5px; font-weight: bold;}
+        .success {background: #d4edda; color: #155724; border: 1px solid #c3e6cb;}
+        .error {background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;}
+        .info {background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;}
+        button {
+            background: #1a4d2e;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {background: #d4af37;}
+        pre {background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto;}
+        .loading {display: none; color: #666; font-style: italic;}
+    </style>
+</head>
+<body>
+    <div class="test-box">
+        <h1>🔧 Supabase Connection Test</h1>
+        <p>This tool will help diagnose the connection issue with your Supabase database.</p>
+        
+        <button onclick="testConnection()">Test Connection</button>
+        <button onclick="createTables()">Create Tables (if missing)</button>
+        <button onclick="testInsert()">Test Insert Data</button>
+        
+        <div class="loading" id="loading">⏳ Testing connection...</div>
+        <div id="results"></div>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+        const SUPABASE_URL = 'https://glaknamdycwwufwhbbpz.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsYWtuYW1keWN3d3Vmd2hiYnB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2ODc0NzAsImV4cCI6MjA5OTI2MzQ3MH0.CUPy9gr7nOMtKtcdLWdma_hAfH0wrkDXwmwcXwr-jH8';
+        
+        let supabase;
+        
+        try {
+            supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            console.log('✅ Supabase client created successfully');
+        } catch (error) {
+            showError('Failed to create Supabase client: ' + error.message);
+        }
+
+        window.testConnection = async function() {
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.getElementById('loading');
+            resultsDiv.innerHTML = '';
+            loadingDiv.style.display = 'block';
+
+            try {
+                // Test 1: Check if Supabase URL is accessible
+                resultsDiv.innerHTML += '<div class="status info">📡 Testing Supabase URL accessibility...</div>';
+                
+                const response = await fetch(SUPABASE_URL + '/rest/v1/', {
+                    method: 'GET',
+                    headers: {
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    resultsDiv.innerHTML += '<div class="status success">✅ Supabase server is accessible!</div>';
+                } else {
+                    resultsDiv.innerHTML += '<div class="status error">❌ Supabase server responded with error: ' + response.status + '</div>';
+                }
+
+                // Test 2: Check applications table
+                resultsDiv.innerHTML += '<div class="status info">📊 Checking applications table...</div>';
+                const { data: appData, error: appError } = await supabase
+                    .from('applications')
+                    .select('*')
+                    .limit(1);
+
+                if (appError) {
+                    resultsDiv.innerHTML += '<div class="status error">❌ Applications table error: ' + appError.message + '</div>';
+                    resultsDiv.innerHTML += '<div class="status info">💡 You may need to create the tables. Click "Create Tables" button.</div>';
+                } else {
+                    resultsDiv.innerHTML += '<div class="status success">✅ Applications table exists! Found ' + (appData?.length || 0) + ' records.</div>';
+                }
+
+                // Test 3: Check site_settings table
+                resultsDiv.innerHTML += '<div class="status info">⚙️ Checking site_settings table...</div>';
+                const { data: settingsData, error: settingsError } = await supabase
+                    .from('site_settings')
+                    .select('*')
+                    .limit(1);
+
+                if (settingsError) {
+                    resultsDiv.innerHTML += '<div class="status error">❌ Site_settings table error: ' + settingsError.message + '</div>';
+                } else {
+                    resultsDiv.innerHTML += '<div class="status success">✅ Site_settings table exists!</div>';
+                }
+
+                // Test 4: Network info
+                resultsDiv.innerHTML += '<div class="status info">🌐 Network Status: ' + (navigator.onLine ? 'Online' : 'Offline') + '</div>';
+                
+            } catch (error) {
+                resultsDiv.innerHTML += '<div class="status error">❌ Connection test failed: ' + error.message + '</div>';
+                resultsDiv.innerHTML += '<div class="status info">💡 Common causes:<br>1. No internet connection<br>2. Browser blocking requests (try disabling ad blockers)<br>3. Opening file directly (file://) - need to use a web server</div>';
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        };
+
+        window.createTables = function() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `
+                <div class="status info">
+                    <strong>📋 SQL to create tables in Supabase:</strong>
+                    <p>Go to your Supabase Dashboard → SQL Editor → Run this query:</p>
+                    <pre>
+-- Create applications table
+CREATE TABLE IF NOT EXISTS public.applications (
+    id BIGSERIAL PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    age INTEGER,
+    voice_part TEXT,
+    experience TEXT,
+    motivation TEXT,
+    status TEXT DEFAULT 'pending',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Create site_settings table
+CREATE TABLE IF NOT EXISTS public.site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Insert default setting
+INSERT INTO public.site_settings (key, value)
+VALUES ('applications_open', 'true')
+ON CONFLICT (key) DO NOTHING;
+
+-- Enable Row Level Security (optional)
+ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
+
+-- Create policies to allow public read/write (adjust as needed)
+CREATE POLICY "Allow public read applications"
+    ON public.applications FOR SELECT
+    USING (true);
+
+CREATE POLICY "Allow public insert applications"
+    ON public.applications FOR INSERT
+    WITH CHECK (true);
+
+CREATE POLICY "Allow public update applications"
+    ON public.applications FOR UPDATE
+    USING (true);
+
+CREATE POLICY "Allow public read settings"
+    ON public.site_settings FOR SELECT
+    USING (true);
+
+CREATE POLICY "Allow public update settings"
+    ON public.site_settings FOR ALL
+    USING (true);
+                    </pre>
+                </div>
+            `;
+        };
+
+        window.testInsert = async function() {
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.getElementById('loading');
+            resultsDiv.innerHTML = '';
+            loadingDiv.style.display = 'block';
+
+            try {
+                resultsDiv.innerHTML += '<div class="status info">📝 Testing data insert...</div>';
+                
+                const { data, error } = await supabase
+                    .from('applications')
+                    .insert({
+                        full_name: 'Test User',
+                        email: 'test@example.com',
+                        phone: '+250788000000',
+                        age: 25,
+                        voice_part: 'tenor',
+                        experience: 'Test experience',
+                        motivation: 'Test motivation',
+                        status: 'pending'
+                    })
+                    .select();
+
+                if (error) {
+                    resultsDiv.innerHTML += '<div class="status error">❌ Insert failed: ' + error.message + '</div>';
+                } else {
+                    resultsDiv.innerHTML += '<div class="status success">✅ Test data inserted successfully!</div>';
+                    resultsDiv.innerHTML += '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                }
+            } catch (error) {
+                resultsDiv.innerHTML += '<div class="status error">❌ Test failed: ' + error.message + '</div>';
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        };
+
+        function showError(message) {
+            document.getElementById('results').innerHTML = '<div class="status error">' + message + '</div>';
+        }
+
+        // Auto-run connection test on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testConnection();
+            }, 500);
+        });
+    </script>
+</body>
+</html>
