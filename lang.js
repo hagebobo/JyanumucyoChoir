@@ -173,7 +173,7 @@ const translations = {
     // ── Leadership (EN) ──────────────────────────────────
     leadership_title: "Our Leadership",
     leadership_subtitle: "Meet the dedicated individuals who guide and inspire JYANUMUCYO Choir",
-    leadership_committee: "Executive Committee 2025-2027",
+    leadership_committee: "Executive Committee 2026-2028",
     leadership_team: "Our talented and committed leadership team",
     leadership_closing_title: "Serving Together in Ministry",
     leadership_closing_text: "Our Executive Committee brings together dedicated servants who guide every aspect of JYANUMUCYO Choir's life — from musical direction and spiritual formation to administration, technical support, and member care. Together they ensure our ministry continues to grow in excellence and faithfulness.",
